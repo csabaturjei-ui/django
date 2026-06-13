@@ -84,14 +84,23 @@ def _folder_from_title(title: str) -> str | None:
 
 
 def active_vscode_folder() -> Path | None:
-    for title in _vscode_titles():
-        folder = _folder_from_title(title)
-        if not folder:
-            continue
-        match = _match_name(folder)
-        if match:
-            return match
-    return None
+    """Folder of the genuinely FOCUSED VS Code window, or None.
+
+    Only trusts the true foreground window — never guesses among multiple open
+    windows. If the foreground isn't VS Code (e.g. the Jarvis window is focused),
+    returns None so resolve() can fall back to the sticky/last-opened project.
+    """
+    try:
+        import pygetwindow as gw
+        active = gw.getActiveWindow()
+        title = active.title if active else ""
+    except Exception:
+        title = ""
+
+    if not title or not title.strip().endswith(_VSCODE_SUFFIX):
+        return None
+    folder = _folder_from_title(title)
+    return _match_name(folder) if folder else None
 
 
 # ── sticky state ──────────────────────────────────────────────────────────────
@@ -181,7 +190,9 @@ def open_project(parameters: dict, response=None, player=None, session_memory=No
 
     if player:
         player.write_log(f"[open_project] {path.name}")
-    return open_in_vscode(path, replace=replace)
+    result = open_in_vscode(path, replace=replace)
+    _save_sticky(path)   # the project you just opened becomes the current one
+    return result
 
 
 if __name__ == "__main__":
