@@ -36,6 +36,7 @@ from actions.file_controller   import file_controller
 from actions.code_helper       import code_helper
 from actions.dev_agent         import dev_agent
 from actions.ask_claude        import ask_claude
+from actions.project_resolver   import open_project
 from actions.web_search        import web_search as web_search_action
 from actions.computer_control  import computer_control
 from actions.game_updater      import game_updater
@@ -325,6 +326,21 @@ TOOL_DECLARATIONS = [
                 "new_session": {"type": "BOOLEAN", "description": "True to start a fresh conversation instead of continuing the last one"},
             },
             "required": ["request"]
+        }
+    },
+    {
+        "name": "open_project",
+        "description": (
+            "Open a project folder in VS Code by name (e.g. 'open the lead-flow project'). "
+            "Opens a new window by default; set replace=true to switch the current window instead."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "project": {"type": "STRING", "description": "Project folder name to open, e.g. 'lead-flow'"},
+                "replace": {"type": "BOOLEAN", "description": "True to replace the current VS Code window instead of opening a new one (default false)"},
+            },
+            "required": ["project"]
         }
     },
     {
@@ -692,6 +708,10 @@ class JarvisLive:
             elif name == "ask_claude":
                 r = await loop.run_in_executor(None, lambda: ask_claude(parameters=args, player=self.ui, speak=self.speak))
                 result = r or "Claude returned nothing, sir."
+
+            elif name == "open_project":
+                r = await loop.run_in_executor(None, lambda: open_project(parameters=args, player=self.ui))
+                result = r or "Done."
 
             elif name == "agent_task":
                 from agent.task_queue import get_queue, TaskPriority

@@ -163,6 +163,27 @@ def open_in_vscode(path: Path, replace: bool = False) -> str:
         return f"Could not open VS Code: {e}"
 
 
+def open_project(parameters: dict, response=None, player=None, session_memory=None) -> str:
+    """Voice tool: open a named project folder in VS Code."""
+    p = parameters or {}
+    name = (p.get("project") or "").strip()
+    replace = bool(p.get("replace", False))
+
+    if name:
+        path = _match_name(name)
+        if path is None:
+            return (f"I couldn't find a project called '{name}', sir. "
+                    f"Available: {', '.join(list_projects())}.")
+    else:
+        path, _ = resolve(None)
+        if path is None:
+            return "Which project should I open, sir?"
+
+    if player:
+        player.write_log(f"[open_project] {path.name}")
+    return open_in_vscode(path, replace=replace)
+
+
 if __name__ == "__main__":
     # quick self-test
     print("Projects root:", PROJECTS_ROOT)
